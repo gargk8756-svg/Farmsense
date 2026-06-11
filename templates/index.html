@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌾 FarmSense — Crop Health & Nutrient Dashboard</title>
+    <meta name="description" content="Satellite-based crop health and nutrient deficiency dashboard for local farmers in Punjab, India.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <!-- ── Sidebar ──────────────────────────────────────────────── -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-icon">🌾</div>
+            <div class="brand-text">
+                <h1>FarmSense</h1>
+                <span>फसल स्वास्थ्य डैशबोर्ड</span>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="#overview" class="nav-item active" data-section="overview">
+                <span class="nav-icon">📊</span>
+                <span class="nav-label">Overview<br><small>अवलोकन</small></span>
+            </a>
+            <a href="#farmmap" class="nav-item" data-section="farmmap">
+                <span class="nav-icon">🗺️</span>
+                <span class="nav-label">Farm Map<br><small>खेत का नक्शा</small></span>
+            </a>
+            <a href="#nutrients" class="nav-item" data-section="nutrients">
+                <span class="nav-icon">🧪</span>
+                <span class="nav-label">Nutrients<br><small>पोषक तत्व</small></span>
+            </a>
+            <a href="#ndvi" class="nav-item" data-section="ndvi">
+                <span class="nav-icon">📈</span>
+                <span class="nav-label">NDVI Trends<br><small>फसल स्वास्थ्य</small></span>
+            </a>
+            <a href="#alerts" class="nav-item" data-section="alerts">
+                <span class="nav-icon">⚠️</span>
+                <span class="nav-label">Alerts<br><small>चेतावनी</small></span>
+                <span class="nav-badge" id="alertBadge">0</span>
+            </a>
+            <a href="#recommendations" class="nav-item" data-section="recommendations">
+                <span class="nav-icon">💡</span>
+                <span class="nav-label">Advice<br><small>सलाह</small></span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="season-tag">Rabi Season 2023-24</div>
+            <div class="data-source">Sentinel-2 Satellite Data</div>
+        </div>
+    </aside>
+
+    <!-- ── Mobile Header ────────────────────────────────────────── -->
+    <header class="mobile-header">
+        <button class="hamburger" id="hamburger" aria-label="Toggle menu">
+            <span></span><span></span><span></span>
+        </button>
+        <div class="mobile-brand">🌾 FarmSense</div>
+    </header>
+
+    <!-- ── Main Content ─────────────────────────────────────────── -->
+    <main class="main-content" id="mainContent">
+
+        <!-- SECTION: Overview -->
+        <section class="section active" id="section-overview">
+            <div class="section-header">
+                <div>
+                    <h2>Farm Overview <span class="hindi">अवलोकन</span></h2>
+                    <p class="subtitle">Ludhiana District, Punjab — Sentinel-2 Analysis</p>
+                </div>
+                <div class="header-actions">
+                    <span class="live-dot"></span>
+                    <span class="live-text">Dec 2023 – Apr 2024</span>
+                </div>
+            </div>
+
+            <!-- Stat Cards -->
+            <div class="stat-cards">
+                <div class="stat-card stat-card--area">
+                    <div class="stat-icon">🌍</div>
+                    <div class="stat-body">
+                        <div class="stat-value" id="statArea">—</div>
+                        <div class="stat-label">Total Area (कुल क्षेत्र)</div>
+                        <div class="stat-unit">hectares</div>
+                    </div>
+                </div>
+                <div class="stat-card stat-card--healthy">
+                    <div class="stat-icon">✅</div>
+                    <div class="stat-body">
+                        <div class="stat-value" id="statHealthy">—</div>
+                        <div class="stat-label">Healthy (स्वस्थ)</div>
+                        <div class="stat-unit">% of farmland</div>
+                    </div>
+                </div>
+                <div class="stat-card stat-card--risk">
+                    <div class="stat-icon">🔴</div>
+                    <div class="stat-body">
+                        <div class="stat-value" id="statRisk">—</div>
+                        <div class="stat-label">At Risk (जोखिम में)</div>
+                        <div class="stat-unit">% of farmland</div>
+                    </div>
+                </div>
+                <div class="stat-card stat-card--alerts">
+                    <div class="stat-icon">⚠️</div>
+                    <div class="stat-body">
+                        <div class="stat-value" id="statAlerts">—</div>
+                        <div class="stat-label">Alerts (चेतावनी)</div>
+                        <div class="stat-unit">nutrient issues</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Overview Charts Row -->
+            <div class="chart-row">
+                <div class="chart-card chart-card--wide">
+                    <div class="chart-header">
+                        <h3>Average NDVI Trend <span class="hindi">औसत फसल स्वास्थ्य</span></h3>
+                        <span class="chart-badge">5 Months</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="overviewNdviChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Zone Distribution <span class="hindi">क्षेत्र वितरण</span></h3>
+                    </div>
+                    <div class="chart-container chart-container--donut">
+                        <canvas id="zoneDonutChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: Farm Map -->
+        <section class="section" id="section-farmmap">
+            <div class="section-header">
+                <div>
+                    <h2>Farm Segmentation Map <span class="hindi">खेत का नक्शा</span></h2>
+                    <p class="subtitle">Zone-wise classification from satellite imagery</p>
+                </div>
+            </div>
+
+            <div class="map-layout">
+                <div class="map-container">
+                    <div class="map-toolbar">
+                        <span class="map-title">Satellite Segmentation Grid (20×20)</span>
+                        <div class="map-coords" id="mapCoords">Hover over map</div>
+                    </div>
+                    <canvas id="farmMapCanvas" width="600" height="600"></canvas>
+                </div>
+                <div class="map-legend-panel">
+                    <h3>Legend <span class="hindi">संकेत</span></h3>
+                    <div class="legend-items" id="legendItems">
+                        <!-- Filled by JS -->
+                    </div>
+                    <div class="map-info-box">
+                        <h4>Selected Zone <span class="hindi">चयनित क्षेत्र</span></h4>
+                        <div id="selectedZoneInfo">
+                            <p class="hint">Click on the map to see zone details<br>
+                            <span class="hindi">ज़ोन विवरण देखने के लिए नक्शे पर क्लिक करें</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: Nutrients -->
+        <section class="section" id="section-nutrients">
+            <div class="section-header">
+                <div>
+                    <h2>Nutrient Analysis <span class="hindi">पोषक तत्व विश्लेषण</span></h2>
+                    <p class="subtitle">Zone-wise soil nutrient levels estimated from spectral indices</p>
+                </div>
+            </div>
+
+            <!-- Zone selector tabs -->
+            <div class="zone-tabs" id="nutrientZoneTabs">
+                <!-- Filled by JS -->
+            </div>
+
+            <div class="nutrient-grid" id="nutrientGrid">
+                <!-- Filled by JS -->
+            </div>
+        </section>
+
+        <!-- SECTION: NDVI Trends -->
+        <section class="section" id="section-ndvi">
+            <div class="section-header">
+                <div>
+                    <h2>NDVI Growth Trends <span class="hindi">फसल विकास प्रवृत्ति</span></h2>
+                    <p class="subtitle">Normalized Difference Vegetation Index — wheat growth cycle monitoring</p>
+                </div>
+            </div>
+
+            <div class="chart-card chart-card--full">
+                <div class="chart-header">
+                    <h3>Zone-wise NDVI (Dec 2023 – Apr 2024)</h3>
+                    <div class="chart-legend-inline" id="ndviLegendInline"></div>
+                </div>
+                <div class="chart-container chart-container--tall">
+                    <canvas id="ndviFullChart"></canvas>
+                </div>
+            </div>
+
+            <div class="ndvi-info-cards">
+                <div class="info-card info-card--green">
+                    <div class="info-icon">🌱</div>
+                    <h4>NDVI Meaning <span class="hindi">NDVI का अर्थ</span></h4>
+                    <p>NDVI measures vegetation health using satellite data. Values range from 0 (bare soil) to 1 (dense, healthy vegetation).</p>
+                    <p class="hindi">NDVI उपग्रह डेटा से वनस्पति स्वास्थ्य मापता है। मान 0 (नंगी मिट्टी) से 1 (घनी, स्वस्थ वनस्पति) तक होते हैं।</p>
+                </div>
+                <div class="info-card info-card--wheat">
+                    <div class="info-icon">🌾</div>
+                    <h4>Wheat Growth Cycle <span class="hindi">गेहूं विकास चक्र</span></h4>
+                    <p><strong>Dec:</strong> Early growth (बुवाई) → <strong>Jan-Feb:</strong> Tillering (कल्ले) → <strong>Mar:</strong> Heading/Peak (बालियां) → <strong>Apr:</strong> Ripening (पकना)</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: Alerts -->
+        <section class="section" id="section-alerts">
+            <div class="section-header">
+                <div>
+                    <h2>Nutrient Deficiency Alerts <span class="hindi">पोषक तत्वों की कमी</span></h2>
+                    <p class="subtitle">Areas in your farm that need immediate attention</p>
+                </div>
+            </div>
+
+            <div class="alerts-container" id="alertsContainer">
+                <!-- Filled by JS -->
+            </div>
+        </section>
+
+        <!-- SECTION: Recommendations -->
+        <section class="section" id="section-recommendations">
+            <div class="section-header">
+                <div>
+                    <h2>Recommendations <span class="hindi">सिफारिशें</span></h2>
+                    <p class="subtitle">Zone-specific actions to improve crop yield</p>
+                </div>
+            </div>
+
+            <div class="recommendations-grid" id="recommendationsGrid">
+                <!-- Filled by JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ── Overlay for mobile sidebar ───────────────────────────── -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>
